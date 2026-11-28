@@ -2,7 +2,6 @@ import './App.css'
 import Navbar from './components/Navbar'
 import MainPage from './components/main-page'
 import Footer from './components/Footer'
-import { ChessGate } from './chess-gate'
 import { useEffect, useState } from 'react'
 
 type Theme = 'light' | 'dark'
@@ -27,15 +26,13 @@ function App() {
   const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
 
   return (
-    <ChessGate>
-      <div className="min-h-screen flex flex-col">
-        <Navbar theme={theme} onToggleTheme={toggleTheme} />
-        <div className="flex-1">
-          <MainPage />
-        </div>
-        <Footer theme={theme} />
+    <div className="min-h-screen flex flex-col">
+      <Navbar theme={theme} onToggleTheme={toggleTheme} />
+      <div className="flex-1">
+        <MainPage />
       </div>
-    </ChessGate>
+      <Footer theme={theme} />
+    </div>
   )
 }
 
