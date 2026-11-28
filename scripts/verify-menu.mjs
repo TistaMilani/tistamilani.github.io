@@ -57,7 +57,7 @@ try {
       }
     }
 
-    const line = node.parent ? `${'  '.repeat(depth)}${node.label.padEnd(24 - depth * 2)} ${pgnOf(pliesTo(node))}` : `${node.title} (${node.href}) — entered with ${pgnOf(pliesTo(node))}`
+    const line = node.parent ? `${'  '.repeat(depth)}${node.label.padEnd(24 - depth * 2)} ${pgnOf(pliesTo(node, tree.preamble))}` : `${node.title} (${node.href}) — entered with ${pgnOf(pliesTo(node, tree.preamble))}`
     console.log(line)
     notes.forEach((n) => console.log(`${'  '.repeat(depth + 2)}${n}`))
     kids.forEach((k) => walk(k, depth + 1))

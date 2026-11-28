@@ -8,6 +8,9 @@ export const chessMenuConfig = {
 
   /** Welcome screen: the board in the middle, one move (the `entry` in tree.ts) to enter. */
   intro: {
+    /** Pause before the first move plays by itself, then between moves, in ms. */
+    autoStartMs: 700,
+    autoMoveMs: 650,
     /** 'never' (shown on every visit) | 'session' (once per tab) | 'always' (once per browser). */
     remember: 'session' as 'never' | 'session' | 'always',
     /** Pause after the answer, before the board slides to its place, in ms. */
@@ -28,19 +31,23 @@ export const chessMenuConfig = {
   },
 
   colors: {
-    /** Squares you can click: border, fill, fill under the pointer. */
-    target: 'rgba(37, 99, 235, 0.9)',
-    targetFill: 'rgba(59, 130, 246, 0.4)',
-    targetHover: 'rgba(59, 130, 246, 0.7)',
-    /** The piece that will move, while a square is hovered. */
-    source: 'rgba(59, 130, 246, 0.3)',
+    /** Menu moves: grey arrows with the page name in grey at the tip… */
+    arrow: 'rgba(95, 95, 95, 0.55)',
+    label: 'rgba(60, 60, 60, 0.78)',
+    labelText: '#d4d4d4',
+    /** …lit up in this color when hovered (arrow and name background). */
+    arrowHover: 'rgba(37, 99, 235, 0.9)',
+    /** Start and end squares of the hovered move. */
+    squareHover: 'rgba(59, 130, 246, 0.28)',
   },
 
   text: {
     /** `{move}` is replaced by the entry move, e.g. "1. e4". */
     enter: 'Play {move} to enter',
     back: 'Back',
-    pick: 'Pick a square to open a page',
+    /** Floating button and sheet title on phones. */
+    menu: 'Chess menu',
+    pick: 'Play an arrow to open a page — or any other move to play Stockfish',
     moving: 'Your opponent is answering…',
     endOfLine: 'End of the menu here — keep playing against Stockfish, or go back',
     freePlay: 'Playing Stockfish — Back takes moves back',

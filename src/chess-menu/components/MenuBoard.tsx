@@ -1,23 +1,25 @@
 /**
- * The menu board: the chess gate's board (click or drag pieces) with some squares
- * lit up and labelled. Clicking a lit square plays its menu move; any other legal
- * move is passed to `onMove` as well (free play).
+ * The menu board: the chess gate's board (click or drag pieces) with the menu
+ * moves drawn as grey arrows, their page name in grey at the tip. Hovering an
+ * arrow or its name lights both up; clicking either plays that move. Any other
+ * legal move is passed to `onMove` as well (free play).
  */
 import { useCallback, useMemo } from 'react'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import { Chess } from 'chess.js'
 import Board from '../../chess-gate/components/Board'
 import type { LastMove } from '../../chess-gate/hooks/usePuzzle'
 import type { BoardTheme, Color, Square } from '../../chess-gate/types'
 import { chessMenuConfig as config } from '../config'
+import { ARROW_STROKE, arrowShape, squareOrigin } from '../lib/arrows'
 
 export interface BoardTarget {
-  /** Square to click: where the move lands. */
+  /** Square where the move lands (where the name is written). */
   square: Square
-  /** Square of the piece that moves (lit up while the target is hovered). */
+  /** Square of the piece that moves. */
   from: Square
   label: string
-  /** Read by screen readers, e.g. "Skills, Bb5". */
+  /** Read by screen readers, e.g. "Skills, Nc3". */
   description: string
   onSelect: () => void
 }
@@ -38,11 +40,7 @@ interface MenuBoardProps {
   allowedTargets?: (from: Square) => Square[]
 }
 
-const targetStyle = {
-  '--cm-target': config.colors.target,
-  '--cm-target-fill': config.colors.targetFill,
-  '--cm-target-hover': config.colors.targetHover,
-} as CSSProperties
+const { colors } = config
 
 export default function MenuBoard({
   fen,
@@ -56,15 +54,12 @@ export default function MenuBoard({
   onMove,
   allowedTargets,
 }: MenuBoardProps) {
-  const bySquare = useMemo(() => new Map(targets.map((t) => [t.square, t])), [targets])
-  const hoveredFrom = hovered ? bySquare.get(hovered)?.from : undefined
-
   const chess = useMemo(() => new Chess(fen), [fen])
+  const hoveredTarget = targets.find((t) => t.square === hovered)
+
   const legalTargets = useCallback(
     (from: Square): Square[] =>
-      allowedTargets
-        ? allowedTargets(from)
-        : chess.moves({ square: from, verbose: true }).map((m) => m.to as Square),
+      allowedTargets ? allowedTargets(from) : chess.moves({ square: from, verbose: true }).map((m) => m.to as Square),
     [chess, allowedTargets],
   )
 
@@ -77,33 +72,70 @@ export default function MenuBoard({
   }, [chess])
 
   const renderSquare = useCallback(
-    (sq: Square): ReactNode => {
-      const target = bySquare.get(sq)
-      return (
-        <>
-          {hoveredFrom === sq && <div className="cg-layer" style={{ background: config.colors.source }} />}
-          {target && (
-            <button
-              type="button"
-              className={`cm-target ${hovered === sq ? 'cm-target-hover' : ''}`}
-              style={targetStyle}
-              // Keep the board from starting a drag or a selection under the label.
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={target.onSelect}
-              onPointerEnter={() => onHover(sq)}
-              onPointerLeave={() => onHover(null)}
-              onFocus={() => onHover(sq)}
-              onBlur={() => onHover(null)}
-              aria-label={target.description}
-            >
-              <span className="cm-label">{target.label}</span>
-            </button>
-          )}
-        </>
-      )
-    },
-    [bySquare, hovered, hoveredFrom, onHover],
+    (sq: Square): ReactNode =>
+      hoveredTarget && (sq === hoveredTarget.square || sq === hoveredTarget.from) ? (
+        <div className="cg-layer" style={{ background: colors.squareHover }} />
+      ) : null,
+    [hoveredTarget],
   )
+
+  // The hovered arrow is drawn last, on top of the others.
+  const ordered = [...targets].sort((a, b) => Number(a.square === hovered) - Number(b.square === hovered))
+
+  const overlay =
+    targets.length > 0 ? (
+      <div className="cm-arrows" key={fen}>
+        <svg viewBox="0 0 800 800" className="cm-arrow-svg" aria-hidden>
+          {ordered.map((t) => {
+            const { line, head } = arrowShape(t.from, t.square, chess.get(t.from)?.type === 'n')
+            const lit = t.square === hovered
+            const color = lit ? colors.arrowHover : colors.arrow
+            const events = {
+              onPointerDown: (e: ReactPointerEvent) => e.stopPropagation(),
+              onClick: t.onSelect,
+              onPointerEnter: () => onHover(t.square),
+              onPointerLeave: () => onHover(null),
+            }
+            return (
+              <g key={t.square} className="cm-arrow" {...events}>
+                <path d={line} fill="none" stroke={color} strokeWidth={ARROW_STROKE} strokeLinejoin="round" />
+                <polygon points={head} fill={color} />
+                {/* Wider invisible stroke: easier to point at. */}
+                <path d={line} fill="none" stroke="transparent" strokeWidth={ARROW_STROKE * 3} className="cm-arrow-hit" />
+              </g>
+            )
+          })}
+        </svg>
+
+        {targets.map((t) => {
+          const o = squareOrigin(t.square)
+          return (
+            <div key={t.square} className="cm-label-cell" style={{ left: `${o.x / 8}%`, top: `${o.y / 8}%` }}>
+              <button
+                type="button"
+                className={`cm-label ${t.square === hovered ? 'cm-label-lit' : ''}`}
+                style={
+                  {
+                    '--cm-label-bg': colors.label,
+                    '--cm-label-text': colors.labelText,
+                    '--cm-label-lit': colors.arrowHover,
+                  } as CSSProperties
+                }
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={t.onSelect}
+                onPointerEnter={() => onHover(t.square)}
+                onPointerLeave={() => onHover(null)}
+                onFocus={() => onHover(t.square)}
+                onBlur={() => onHover(null)}
+                aria-label={t.description}
+              >
+                {t.label}
+              </button>
+            </div>
+          )
+        })}
+      </div>
+    ) : null
 
   return (
     <Board
@@ -117,6 +149,7 @@ export default function MenuBoard({
       lastMove={lastMove}
       checkSquare={checkSquare}
       renderSquare={renderSquare}
+      overlay={overlay}
     />
   )
 }

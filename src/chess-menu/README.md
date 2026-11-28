@@ -2,13 +2,14 @@
 
 The site as a tree of pages, explored by playing moves on a board. The visitor plays White.
 
-- **Welcome screen**: photo, name and the board in the middle of the page. The only move
-  allowed is the `entry` of `tree.ts` (1. e4). Black answers (1… e5), then photo, names and
-  board slide into the left column and the home page appears. Shown once per tab session
-  and only on the home URL (`config.ts` → `intro.remember`).
-- From there some squares are lit up, with a label. Clicking one (or dragging the piece
-  there) plays that move: the page on the right changes at once, then Black answers and
-  the squares of the sub-pages light up.
+- **Welcome screen**: photo, name and the board in the middle of the page. The opening
+  plays by itself (`entry.before` in `tree.ts`: 1. e4 e5 2. Nf3 Nc6), then the only move
+  allowed is `entry.move` (3. d4), drawn as an arrow. Black answers (3… exd4), then photo,
+  names and board slide into the left column and the home page appears. Shown once per tab
+  session and only on the home URL (`config.ts` → `intro.remember`).
+- Menu moves are grey arrows with the page name in grey at the tip; hovering lights them
+  up. Clicking the arrow or the name (or dragging the piece) plays that move: the page on
+  the right changes at once, then Black answers and the sub-pages' arrows appear.
 - **Free play**: any other legal move, on any page, starts a game against Stockfish from
   that position. The page stays open; the menu comes back once those moves are taken back.
   At the end of a line (a page with no sub-pages) the game simply goes on.
@@ -16,6 +17,9 @@ The site as a tree of pages, explored by playing moves on a board. The visitor p
   answer: first the free moves, then the menu moves (back to the parent page).
 - The breadcrumb above the title jumps to any page above; the board replays the way there.
 - Each page has its own URL (`#/profile/hobbies`), so it can be linked and reloaded.
+- **Layout**: on wide screens the left column and the footer stay in place and only the page
+  scrolls. On phones, once the board scrolls away it shrinks into a floating button (bottom
+  right, showing the position); tapping it opens the board in a sheet.
 
 ## Quick reference
 
@@ -23,8 +27,8 @@ The site as a tree of pages, explored by playing moves on a board. The visitor p
 | ---------------------------------- | ------------------------------------------------ |
 | Add, move or rename pages          | `tree.ts`, then `npm run verify-menu`            |
 | Write a page with its own layout   | a component in `pages/`, registered in `pages/index.tsx`, then `page: 'key'` in `tree.ts` |
-| Change texts, timings, highlight colors | `config.ts`                                 |
-| Change the entry move              | `tree.ts` → `entry`                              |
+| Change texts, timings, arrow colors | `config.ts`                                    |
+| Change the opening / entry move    | `tree.ts` → `entry.before`, `entry.move`         |
 | Show the welcome screen every time | `config.ts` → `intro.remember: 'never'`          |
 | Change board colors, piece set, engine speed | `../chess-gate/config.ts` → `board`, `pieceSet`, `engine` (shared with the gate) |
 | Change the photo, name, social links | `src/components/ProfileCard.tsx`               |
@@ -34,7 +38,7 @@ The site as a tree of pages, explored by playing moves on a board. The visitor p
 ```ts
 {
   id: 'hobbies',          // URL: #/profile/hobbies
-  label: 'Hobbies',       // written on the square (≤ 10 characters reads best)
+  label: 'Hobbies',       // written at the arrow's tip (≤ 10 characters reads best)
   move: 'f4',             // the visitor's move that opens it (SAN or UCI)
   reply: 'exf4',          // the opponent's answer
   title: 'My hobbies',    // optional, defaults to label
@@ -50,7 +54,7 @@ The site as a tree of pages, explored by playing moves on a board. The visitor p
 - A broken page never breaks the site: it is left out (with its sub-pages) and logged
   in the browser console. `npm run verify-menu` lists the problems and prints the tree;
   CI runs it on every pull request.
-- It also warns about labels on side-by-side squares of the same rank, which may overlap.
+- It also warns about names on side-by-side squares of the same rank, which may overlap.
 
 ## Structure
 
@@ -63,11 +67,14 @@ chess-menu/
 ├── types.ts
 ├── components/
 │   ├── MenuIntro.tsx      ← welcome screen and the slide to the left column
-│   ├── MenuBoard.tsx      ← the gate's board + clickable, labelled squares
+│   ├── BoardPanel.tsx     ← board + Back + moves played + options (left column and phone sheet)
+│   ├── MenuBoard.tsx      ← the gate's board + menu arrows and names
+│   ├── MobileBoard.tsx    ← phones: floating button and sheet
 │   └── PageView.tsx       ← breadcrumb, title, content
 ├── hooks/
 │   └── useChessMenu.ts    ← open page, move animations, free play vs Stockfish, Back, URL
 ├── lib/
+│   ├── arrows.ts          ← arrow geometry (knight moves bend)
 │   └── tree.ts            ← tree.ts → pages with positions (checks every move)
 └── pages/
     └── index.tsx          ← custom page components (home = the current site content)

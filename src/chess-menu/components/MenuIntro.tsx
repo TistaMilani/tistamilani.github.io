@@ -1,6 +1,7 @@
 /**
- * Welcome screen: photo, name and the board in the middle of the page, with one
- * move allowed (the entry move of tree.ts). Once it is played and answered, the
+ * Welcome screen: photo, name and the board in the middle of the page. The moves
+ * of `entry.before` (tree.ts) play by themselves, then one move is allowed: the
+ * entry move, drawn as an arrow. Once it is played and answered, the
  * photo, names and board slide onto their places in the left column while the
  * rest fades out (lib/reveal.ts of the chess gate).
  */
@@ -14,9 +15,11 @@ import { pgnOf } from '../lib/tree'
 import type { Ply } from '../types'
 import MenuBoard from './MenuBoard'
 
-type Phase = 'waiting' | 'moving' | 'revealing'
+type Phase = 'auto' | 'waiting' | 'moving' | 'revealing'
 
 interface MenuIntroProps {
+  /** Moves that play by themselves first. */
+  preamble: Ply[]
   move: Ply
   reply?: Ply
   label: string
@@ -31,15 +34,36 @@ const FLIGHT = [
   { key: 'board', selector: '[data-chess-menu="board"] .cg-board' },
 ]
 
-export default function MenuIntro({ move, reply, label, onDone }: MenuIntroProps) {
-  const [phase, setPhase] = useState<Phase>('waiting')
-  const [fen, setFen] = useState(move.fenBefore)
+export default function MenuIntro({ preamble, move, reply, label, onDone }: MenuIntroProps) {
+  const [phase, setPhase] = useState<Phase>(preamble.length ? 'auto' : 'waiting')
+  const [fen, setFen] = useState(preamble[0]?.fenBefore ?? move.fenBefore)
   const [lastMove, setLastMove] = useState<LastMove | null>(null)
   const [hovered, setHovered] = useState<Square | null>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
   const timers = useRef<number[]>([])
 
   useEffect(() => () => timers.current.forEach(window.clearTimeout), [])
+
+  // The opening moves play by themselves (all at once with reduced motion).
+  useEffect(() => {
+    if (!preamble.length) return
+    if (prefersReducedMotion()) {
+      const last = preamble[preamble.length - 1]
+      setFen(last.fenAfter)
+      setLastMove({ from: last.from, to: last.to, id: 0, animate: false })
+      setPhase('waiting')
+      return
+    }
+    const { autoStartMs, autoMoveMs } = config.intro
+    const ids = preamble.map((p, i) =>
+      window.setTimeout(() => {
+        setFen(p.fenAfter)
+        setLastMove({ from: p.from, to: p.to, id: -preamble.length + i, animate: true })
+      }, autoStartMs + i * autoMoveMs),
+    )
+    ids.push(window.setTimeout(() => setPhase('waiting'), autoStartMs + (preamble.length - 1) * autoMoveMs + config.timing.slideMs + 150))
+    return () => ids.forEach(window.clearTimeout)
+  }, [preamble])
 
   // No scrolling the site behind the welcome screen; released when the slide starts,
   // so the left column is measured in its final place.

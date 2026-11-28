@@ -8,6 +8,14 @@ import type { MenuNode, MenuPageDef, MenuRootDef, MenuTree, Ply } from '../types
 
 const ID = /^[a-z0-9-]+$/
 
+/** `'1. e4 e5 2. Nf3'` → `['e4', 'e5', 'Nf3']` (move numbers, results and annotations dropped). */
+function splitMoves(text: string): string[] {
+  return text
+    .split(/\s+/)
+    .map((t) => t.replace(/^\d+\.+/, '').replace(/[!?]+$/, ''))
+    .filter((t) => t && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(t))
+}
+
 function play(fen: string, move: string): Ply | null {
   const chess = new Chess(fen)
   try {
@@ -34,7 +42,19 @@ export function buildTree(def: MenuRootDef): MenuTree {
     startFen = new Chess().fen()
   }
 
-  const entryMove = play(startFen, def.entry.move)
+  const preamble: Ply[] = []
+  let fen = startFen
+  for (const san of splitMoves(def.entry.before ?? '')) {
+    const p = play(fen, san)
+    if (!p) {
+      problems.push(`Home: move "${san}" of entry.before is not legal (the moves are played up to there)`)
+      break
+    }
+    preamble.push(p)
+    fen = p.fenAfter
+  }
+
+  const entryMove = play(fen, def.entry.move)
   const entryReply = entryMove && def.entry.reply ? play(entryMove.fenAfter, def.entry.reply) : undefined
   if (!entryMove) problems.push(`Home: entry move "${def.entry.move}" is not legal (the welcome screen is skipped)`)
   else if (def.entry.reply && !entryReply) problems.push(`Home: entry reply "${def.entry.reply}" is not legal after ${entryMove.san}`)
@@ -51,7 +71,7 @@ export function buildTree(def: MenuRootDef): MenuTree {
     sections: def.sections ?? [],
     move: entryMove ?? undefined,
     reply: entryReply ?? undefined,
-    fen: entryReply?.fenAfter ?? entryMove?.fenAfter ?? startFen,
+    fen: entryReply?.fenAfter ?? entryMove?.fenAfter ?? fen,
     parent: null,
     children: [],
   }
@@ -119,7 +139,7 @@ export function buildTree(def: MenuRootDef): MenuTree {
   }
 
   addChildren(root, def.children)
-  return { root, entryLabel: def.entry.label, byKey, problems }
+  return { root, preamble, entryLabel: def.entry.label, byKey, problems }
 }
 
 /** Pages from the root down to `node`, both included. */
@@ -135,9 +155,9 @@ export function nodeFromHash(tree: MenuTree, hash: string): MenuNode | null {
   return tree.byKey.get(decodeURIComponent(key)) ?? null
 }
 
-/** Moves that lead to `node`, from the very first one (the entry move). */
-export function pliesTo(node: MenuNode): Ply[] {
-  return lineage(node).flatMap((n) => [n.move, n.reply]).filter((p): p is Ply => !!p)
+/** Moves that lead to `node`, from the very first one (the welcome screen's). */
+export function pliesTo(node: MenuNode, preamble: Ply[] = []): Ply[] {
+  return [...preamble, ...lineage(node).flatMap((n) => [n.move, n.reply]).filter((p): p is Ply => !!p)]
 }
 
 /** Moves as PGN text: `1. e4 e5 2. Nf3 Nc6`. */

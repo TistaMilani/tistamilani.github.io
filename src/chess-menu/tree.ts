@@ -4,10 +4,11 @@
  *    npm run verify-menu
  * ─────────────────────────────────────────────────────────────
  *
- * The visitor plays White. On the welcome screen the only move is `entry`
- * (1. e4); the answer (1… e5) opens the home page. From there, each page is
- * a move and Black's reply, following real openings. Any other move starts a
- * free game against Stockfish; Back takes the moves back.
+ * The visitor plays White. On the welcome screen the moves of `entry.before`
+ * play by themselves, then the only move allowed is `entry.move`; Black's
+ * answer opens the home page. From there, each page is a move and Black's
+ * reply, following real openings. Any other move starts a free game against
+ * Stockfish; Back takes the moves back.
  *
  * Every page has:
  *   id     part of the URL (#/profile/skills)
@@ -20,7 +21,7 @@
  * component registered in pages/index.tsx (like the home page).
  *
  * Two sub-pages of the same page cannot use the same target square.
- * Keep labels short: they are written on a square of the board.
+ * Keep labels short: they are written at the tip of the move's arrow.
  */
 import type { MenuRootDef } from './types'
 
@@ -37,14 +38,15 @@ const ITEMS = ['Lorem ipsum dolor sit amet', 'Consectetur adipiscing elit', 'Sed
 export const menuTree: MenuRootDef = {
   title: 'Home',
   page: 'home',
-  entry: { move: 'e4', reply: 'e5', label: 'Enter' },
+  // Scotch Game: 1. e4 e5 2. Nf3 Nc6 play by themselves, 3. d4 enters the site.
+  entry: { before: '1. e4 e5 2. Nf3 Nc6', move: 'd4', reply: 'exd4', label: 'Enter' },
   children: [
     {
-      // 2. Nf3 Nc6 — the main line
+      // 4. Nxd4 Nf6 — Scotch, main line
       id: 'profile',
       label: 'Profile',
-      move: 'Nf3',
-      reply: 'Nc6',
+      move: 'Nxd4',
+      reply: 'Nf6',
       intro: L1,
       sections: [
         { heading: 'Lorem ipsum', paragraphs: [L2, L3] },
@@ -52,20 +54,20 @@ export const menuTree: MenuRootDef = {
       ],
       children: [
         {
-          // 3. d4 exd4 — Scotch Game
+          // 5. Nxc6 bxc6 — Mieses Variation
           id: 'about',
           label: 'About me',
-          move: 'd4',
-          reply: 'exd4',
+          move: 'Nxc6',
+          reply: 'bxc6',
           intro: L2,
           sections: [{ heading: 'Consectetur', paragraphs: [L1, L4] }],
         },
         {
-          // 3. Bb5 a6 — Ruy Lopez
+          // 5. Nc3 Bb4 — Scotch Four Knights
           id: 'skills',
           label: 'Skills',
-          move: 'Bb5',
-          reply: 'a6',
+          move: 'Nc3',
+          reply: 'Bb4',
           intro: L3,
           sections: [
             { heading: 'Adipiscing elit', items: ITEMS },
@@ -73,27 +75,26 @@ export const menuTree: MenuRootDef = {
           ],
         },
         {
-          // 3. Nc3 Nf6 — Four Knights
           id: 'hobbies',
           label: 'Hobbies',
-          move: 'Nc3',
-          reply: 'Nf6',
+          move: 'Bg5',
+          reply: 'Be7',
           intro: L4,
           sections: [{ heading: 'Tempor incididunt', paragraphs: [L1] }],
           children: [
             {
               id: 'chess',
               label: 'Chess',
-              move: 'Bb5',
-              reply: 'Bb4',
+              move: 'Nc3',
+              reply: 'O-O',
               intro: L1,
               sections: [{ heading: 'Magna aliqua', paragraphs: [L3, L2] }],
             },
             {
               id: 'drawing',
               label: 'Drawing',
-              move: 'd4',
-              reply: 'exd4',
+              move: 'Nf5',
+              reply: 'O-O',
               intro: L2,
               sections: [{ heading: 'Ut enim', paragraphs: [L4], items: ITEMS.slice(0, 3) }],
             },
@@ -102,19 +103,19 @@ export const menuTree: MenuRootDef = {
       ],
     },
     {
-      // 2. Bc4 Nf6 — Bishop's Opening
+      // 4. c3 dxc3 — Göring Gambit
       id: 'resume',
       label: 'Resume',
-      move: 'Bc4',
-      reply: 'Nf6',
+      move: 'c3',
+      reply: 'dxc3',
       intro: L3,
       sections: [{ heading: 'Quis nostrud', paragraphs: [L1] }],
       children: [
         {
           id: 'education',
           label: 'Education',
-          move: 'd3',
-          reply: 'c6',
+          move: 'Nxc3',
+          reply: 'Bb4',
           intro: L1,
           sections: [
             { heading: 'Lorem ipsum', paragraphs: [L2] },
@@ -124,36 +125,35 @@ export const menuTree: MenuRootDef = {
         {
           id: 'experience',
           label: 'Experience',
-          move: 'Nf3',
-          reply: 'Nc6',
+          move: 'Bc4',
+          reply: 'cxb2',
           intro: L4,
           sections: [{ heading: 'Exercitation', paragraphs: [L1], items: ITEMS }],
         },
       ],
     },
     {
-      // 2. Nc3 Nf6 — Vienna Game
+      // 4. Bb5 a6 — Scotch, Relfsson Gambit
       id: 'projects',
       label: 'Projects',
-      move: 'Nc3',
-      reply: 'Nf6',
+      move: 'Bb5',
+      reply: 'a6',
       intro: L2,
       sections: [{ heading: 'Ullamco laboris', paragraphs: [L4] }],
       children: [
         {
-          // 3. f4 d5 — Vienna Gambit
           id: 'alpha',
           label: 'Alpha',
-          move: 'f4',
-          reply: 'd5',
+          move: 'Ba4',
+          reply: 'Nf6',
           intro: L1,
           sections: [{ heading: 'Nisi ut aliquip', paragraphs: [L3] }],
           children: [
             {
               id: 'details',
               label: 'Details',
-              move: 'fxe5',
-              reply: 'Nxe4',
+              move: 'O-O',
+              reply: 'Be7',
               intro: L2,
               sections: [
                 { heading: 'Ex ea commodo', paragraphs: [L1, L4] },
@@ -163,8 +163,8 @@ export const menuTree: MenuRootDef = {
             {
               id: 'gallery',
               label: 'Gallery',
-              move: 'd3',
-              reply: 'exf4',
+              move: 'e5',
+              reply: 'Ne4',
               intro: L3,
               sections: [{ heading: 'Duis aute', paragraphs: [L2] }],
             },
@@ -173,19 +173,19 @@ export const menuTree: MenuRootDef = {
         {
           id: 'beta',
           label: 'Beta',
-          move: 'g3',
-          reply: 'd5',
+          move: 'Bxc6',
+          reply: 'dxc6',
           intro: L4,
           sections: [{ heading: 'Irure dolor', paragraphs: [L1, L2] }],
         },
       ],
     },
     {
-      // 2. f4 exf4 — King's Gambit
+      // 4. e5 d6
       id: 'contact',
       label: 'Contact',
-      move: 'f4',
-      reply: 'exf4',
+      move: 'e5',
+      reply: 'd6',
       intro: L1,
       sections: [{ heading: 'In reprehenderit', paragraphs: [L3] }],
     },

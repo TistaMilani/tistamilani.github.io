@@ -25,8 +25,10 @@ export interface BoardProps {
   hintSquare?: Square | null
   /** Change this number to make the board shake (e.g. after a wrong move). */
   shakeKey?: number
-  /** Extra content drawn on top of a square (used by the chess menu for its labels). */
+  /** Extra content drawn on top of a square (used by the chess menu for its highlights). */
   renderSquare?: (square: Square) => ReactNode
+  /** Extra layer over the whole board, above the pieces (used by the chess menu for its arrows). */
+  overlay?: ReactNode
 }
 
 interface DragState {
@@ -66,6 +68,7 @@ export default function Board({
   hintSquare,
   shakeKey = 0,
   renderSquare,
+  overlay,
 }: BoardProps) {
   const boardRef = useRef<HTMLDivElement>(null)
   const pieces = useMemo(() => parsePlacement(fen), [fen])
@@ -244,6 +247,8 @@ export default function Board({
           </div>
         )
       })}
+
+      {overlay}
 
       {dragPiece && drag && (
         <div

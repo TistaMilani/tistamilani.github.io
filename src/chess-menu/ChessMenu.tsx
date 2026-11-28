@@ -1,26 +1,32 @@
 /**
- * The site as a chess menu: profile and board on the left, the open page on the
- * right, the footer across the whole width.
+ * The site as a chess menu.
  *
- * Visitors first see the welcome screen (board in the middle, one move to enter).
- * Then lit squares open pages: the move is played, the opponent answers and the
- * sub-pages light up. Any other move starts a free game against Stockfish.
- * Back takes moves back.
+ * Wide screens: the window is split in two fixed columns: profile and board on the
+ * left, the open page on the right (the only part that scrolls), the footer always
+ * visible at the bottom across the whole width.
+ * Phones: one column; once the board scrolls away it becomes a floating button
+ * that opens it in a sheet (components/MobileBoard.tsx).
+ *
+ * Visitors first see the welcome screen (board in the middle, the opening plays
+ * by itself, one move to enter). Then the menu moves are grey arrows: playing one
+ * opens its page, the opponent answers and the sub-pages' arrows appear. Any other
+ * move starts a free game against Stockfish. Back takes moves back.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import '../chess-gate/chess-gate.css'
 import './chess-menu.css'
-import { chessGateConfig } from '../chess-gate/config'
 import type { Square } from '../chess-gate/types'
 import { chessMenuConfig as config } from './config'
 import { menuTree } from './tree'
 import { buildTree, pgnOf, pliesTo } from './lib/tree'
 import { useChessMenu } from './hooks/useChessMenu'
-import MenuBoard from './components/MenuBoard'
 import type { BoardTarget } from './components/MenuBoard'
+import BoardPanel from './components/BoardPanel'
 import MenuIntro from './components/MenuIntro'
+import MobileBoard from './components/MobileBoard'
 import PageView from './components/PageView'
+import type { MenuNode } from './types'
 
 interface ChessMenuProps {
   /** Shown above the board (photo, name…). */
@@ -33,6 +39,7 @@ const tree = buildTree(menuTree)
 tree.problems.forEach((p) => console.warn(`[chess-menu] ${p}`))
 
 const SEEN_KEY = 'chess-menu:entered'
+const WIDE = '(min-width: 768px)'
 
 function store(): Storage | null {
   const mode = config.intro.remember
@@ -59,25 +66,47 @@ export default function ChessMenu({ header, footer }: ChessMenuProps) {
   const { current, view, moving, thinking, extra, result, open, play, back } = useChessMenu(tree)
   const [hovered, setHovered] = useState<Square | null>(null)
   const [intro, setIntro] = useState(shouldShowIntro)
+  const [sheetOpen, setSheetOpen] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
+  const boardAnchor = useRef<HTMLDivElement>(null)
   const firstRender = useRef(true)
+  /** A page was chosen in the phone sheet: close it once the moves are played. */
+  const closeSheetAfterMove = useRef(false)
 
   const freePlay = extra.length > 0
   const menuActive = !moving && !thinking && !freePlay
 
-  const targets = useMemo<BoardTarget[]>(
-    () =>
+  const makeTargets = useCallback(
+    (onOpen: (node: MenuNode) => void): BoardTarget[] =>
       menuActive
         ? current.children.map((child) => ({
             square: child.move!.to,
             from: child.move!.from,
             label: child.label,
             description: `${child.label}, ${child.move!.san}`,
-            onSelect: () => open(child),
+            onSelect: () => onOpen(child),
           }))
         : [],
-    [current, menuActive, open],
+    [current, menuActive],
   )
+
+  const openFromSheet = useCallback(
+    (node: MenuNode) => {
+      closeSheetAfterMove.current = true
+      open(node)
+    },
+    [open],
+  )
+  const playFromSheet = useCallback(
+    (from: Square, to: Square, viaDrag: boolean) => {
+      if (!freePlay && current.children.some((c) => c.move!.from === from && c.move!.to === to)) closeSheetAfterMove.current = true
+      return play(from, to, viaDrag)
+    },
+    [current, freePlay, play],
+  )
+
+  const targets = useMemo(() => makeTargets(open), [makeTargets, open])
+  const sheetTargets = useMemo(() => makeTargets(openFromSheet), [makeTargets, openFromSheet])
 
   useEffect(() => setHovered(null), [current, menuActive])
 
@@ -90,16 +119,21 @@ export default function ChessMenu({ header, footer }: ChessMenuProps) {
     setIntro(false)
   }, [])
 
-  // Side by side: bring the top of the new page into view. Stacked (phones): leave the board where it is.
+  // New page: show it from the top. Wide screens scroll the right column; phones the window (only after the sheet).
   useEffect(() => {
     if (firstRender.current) {
       firstRender.current = false
       return
     }
-    const main = mainRef.current
-    if (!main || !window.matchMedia('(min-width: 768px)').matches) return
-    if (main.getBoundingClientRect().top < 0) main.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    if (window.matchMedia(WIDE).matches) mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
   }, [current])
+
+  useEffect(() => {
+    if (!closeSheetAfterMove.current || moving) return
+    closeSheetAfterMove.current = false
+    setSheetOpen(false)
+    mainRef.current?.scrollIntoView({ block: 'start' })
+  }, [moving, current])
 
   // ← / Backspace = Back, unless typing somewhere or on the welcome screen.
   useEffect(() => {
@@ -125,71 +159,30 @@ export default function ChessMenu({ header, footer }: ChessMenuProps) {
 
   const visitor = view.fen.split(' ')[1] === 'b' ? 'b' : 'w'
   const canMove = !moving && !thinking && !result && !intro
-  const pgn = pgnOf([...pliesTo(current), ...extra])
+  const panel = {
+    view,
+    options: current.children,
+    hovered,
+    onHover: setHovered,
+    movableColor: canMove ? visitor : null,
+    onBack: back,
+    canGoBack: !!current.parent || freePlay,
+    pgn: pgnOf([...pliesTo(current, tree.preamble), ...extra]),
+    status,
+  } as const
 
   return (
     <>
-      <div inert={intro} aria-hidden={intro || undefined} className="flex min-h-screen flex-col">
-        <div className="mx-auto w-full max-w-6xl flex-1 px-4 md:grid md:grid-cols-[300px_minmax(0,1fr)] md:gap-8 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-12">
-          <aside className="cm-sidebar py-6">
+      <div inert={intro} aria-hidden={intro || undefined} className="flex min-h-dvh flex-col md:h-dvh">
+        <div className="mx-auto w-full max-w-6xl flex-1 px-4 md:grid md:min-h-0 md:grid-cols-[300px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:gap-8 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-12">
+          <aside className="cm-scroll py-6">
             {header}
-
-            <div className="mt-5 cm-board-wrap" data-chess-menu="board">
-              <MenuBoard
-                fen={view.fen}
-                theme={chessGateConfig.board}
-                pieceSet={chessGateConfig.pieceSet}
-                lastMove={view.lastMove}
-                targets={targets}
-                hovered={hovered}
-                onHover={setHovered}
-                movableColor={canMove ? visitor : null}
-                onMove={play}
-              />
+            <div ref={boardAnchor} className="mt-5">
+              <BoardPanel {...panel} targets={targets} onMove={play} onOpen={open} flightTarget />
             </div>
-
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                className="cg-button shrink-0 whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-40"
-                onClick={back}
-                disabled={!current.parent && !freePlay}
-                title={`${t.back} (←)`}
-              >
-                ← {t.back}
-              </button>
-              <p className="cm-pgn text-right text-xs opacity-70" aria-label="Moves played">
-                {pgn}
-              </p>
-            </div>
-
-            <p className="mt-3 text-xs opacity-70" aria-live="polite">
-              {status}
-            </p>
-
-            {targets.length > 0 && (
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {current.children.map((child) => (
-                  <li key={child.key}>
-                    <button
-                      type="button"
-                      className={`cm-chip ${hovered === child.move!.to ? 'cm-chip-hover' : ''}`}
-                      onClick={() => open(child)}
-                      onPointerEnter={() => setHovered(child.move!.to)}
-                      onPointerLeave={() => setHovered(null)}
-                      onFocus={() => setHovered(child.move!.to)}
-                      onBlur={() => setHovered(null)}
-                    >
-                      <span className="cm-chip-move">{child.move!.san}</span>
-                      {child.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
           </aside>
 
-          <main ref={mainRef} className="min-w-0 py-6 md:pt-10">
+          <main ref={mainRef} className="cm-scroll min-w-0 scroll-mt-4 pt-6 pb-24 md:pt-10 md:pb-6 md:pr-2">
             <PageView node={current} onOpen={open} disabled={moving || thinking} />
           </main>
         </div>
@@ -197,8 +190,20 @@ export default function ChessMenu({ header, footer }: ChessMenuProps) {
         {footer}
       </div>
 
+      {!intro && (
+        <MobileBoard fen={view.fen} anchor={boardAnchor} open={sheetOpen} onOpenChange={setSheetOpen} label={t.menu}>
+          <BoardPanel {...panel} targets={sheetTargets} onMove={playFromSheet} onOpen={openFromSheet} />
+        </MobileBoard>
+      )}
+
       {intro && tree.root.move && (
-        <MenuIntro move={tree.root.move} reply={tree.root.reply} label={tree.entryLabel} onDone={finishIntro} />
+        <MenuIntro
+          preamble={tree.preamble}
+          move={tree.root.move}
+          reply={tree.root.reply}
+          label={tree.entryLabel}
+          onDone={finishIntro}
+        />
       )}
     </>
   )

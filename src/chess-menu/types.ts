@@ -39,8 +39,11 @@ export interface MenuRootDef extends Omit<PageContent, 'title'> {
   title: string
   /** Starting position. Omit for the normal initial position. */
   fen?: string
-  /** The one move that enters the site from the welcome screen, and the opponent's answer. */
+  /** The welcome screen: moves played by themselves, then the one move that enters the site. */
   entry: {
+    /** Played automatically while the page loads, e.g. `'1. e4 e5 2. Nf3 Nc6'`. */
+    before?: string
+    /** The visitor's move that enters the site. */
     move: string
     reply?: string
     /** Written on the entry square. */
@@ -83,6 +86,8 @@ export interface MenuNode {
 
 export interface MenuTree {
   root: MenuNode
+  /** Moves played by themselves on the welcome screen, before the entry move. */
+  preamble: Ply[]
   /** Label of the entry square on the welcome screen. */
   entryLabel: string
   /** Every page by `key`. */
