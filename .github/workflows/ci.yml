@@ -27,3 +27,5 @@ jobs:
         run: npm run lint
       - name: Build
         run: npm run build
+      - name: Verify chess puzzles
+        run: npm run verify-puzzles
