@@ -87,7 +87,7 @@ export default function MenuBoard({
       <div className="cm-arrows" key={fen}>
         <svg viewBox="0 0 800 800" className="cm-arrow-svg" aria-hidden>
           {ordered.map((t) => {
-            const { line, head } = arrowShape(t.from, t.square, chess.get(t.from)?.type === 'n')
+            const { line, head } = arrowShape(t.from, t.square)
             const lit = t.square === hovered
             const color = lit ? colors.arrowHover : colors.arrow
             const events = {

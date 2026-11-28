@@ -1,9 +1,9 @@
 /**
  * Welcome screen: photo, name and the board in the middle of the page. The moves
  * of `entry.before` (tree.ts) play by themselves, then one move is allowed: the
- * entry move, drawn as an arrow. Once it is played and answered, the
- * photo, names and board slide onto their places in the left column while the
- * rest fades out (lib/reveal.ts of the chess gate).
+ * entry move, drawn as an arrow. As soon as it is played, the photo, names and
+ * board slide onto their places in the left column while the rest fades out
+ * (lib/reveal.ts of the chess gate); Black's answer is played there.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flyToTargets, prefersReducedMotion } from '../../chess-gate/lib/reveal'
@@ -15,13 +15,12 @@ import { pgnOf } from '../lib/tree'
 import type { Ply } from '../types'
 import MenuBoard from './MenuBoard'
 
-type Phase = 'auto' | 'waiting' | 'moving' | 'revealing'
+type Phase = 'auto' | 'waiting' | 'revealing'
 
 interface MenuIntroProps {
   /** Moves that play by themselves first. */
   preamble: Ply[]
   move: Ply
-  reply?: Ply
   label: string
   /** Called once the board has landed in the left column. */
   onDone: () => void
@@ -34,15 +33,12 @@ const FLIGHT = [
   { key: 'board', selector: '[data-chess-menu="board"] .cg-board' },
 ]
 
-export default function MenuIntro({ preamble, move, reply, label, onDone }: MenuIntroProps) {
+export default function MenuIntro({ preamble, move, label, onDone }: MenuIntroProps) {
   const [phase, setPhase] = useState<Phase>(preamble.length ? 'auto' : 'waiting')
   const [fen, setFen] = useState(preamble[0]?.fenBefore ?? move.fenBefore)
   const [lastMove, setLastMove] = useState<LastMove | null>(null)
   const [hovered, setHovered] = useState<Square | null>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
-  const timers = useRef<number[]>([])
-
-  useEffect(() => () => timers.current.forEach(window.clearTimeout), [])
 
   // The opening moves play by themselves (all at once with reduced motion).
   useEffect(() => {
@@ -87,29 +83,17 @@ export default function MenuIntro({ preamble, move, reply, label, onDone }: Menu
     }
   }, [phase, onDone])
 
+  // The slide to the left starts with the entry move; Black answers on the board in the left column.
   const enter = useCallback(
     (viaDrag: boolean) => {
       if (phase !== 'waiting') return false
-      setPhase('moving')
       setHovered(null)
-      const { opponentDelayMs, slideMs } = config.timing
       setFen(move.fenAfter)
       setLastMove({ from: move.from, to: move.to, id: 1, animate: !viaDrag })
-      let t = slideMs
-      if (reply) {
-        t = opponentDelayMs
-        timers.current.push(
-          window.setTimeout(() => {
-            setFen(reply.fenAfter)
-            setLastMove({ from: reply.from, to: reply.to, id: 2, animate: true })
-          }, t),
-        )
-        t += slideMs
-      }
-      timers.current.push(window.setTimeout(() => setPhase('revealing'), t + config.intro.pauseMs))
+      setPhase('revealing')
       return true
     },
-    [phase, move, reply],
+    [phase, move],
   )
 
   const allowedTargets = useCallback((from: Square) => (from === move.from ? [move.to] : []), [move])

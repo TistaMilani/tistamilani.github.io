@@ -19,14 +19,16 @@ import './chess-menu.css'
 import type { Square } from '../chess-gate/types'
 import { chessMenuConfig as config } from './config'
 import { menuTree } from './tree'
-import { buildTree, pgnOf, pliesTo } from './lib/tree'
+import { buildTree, lineage } from './lib/tree'
 import { useChessMenu } from './hooks/useChessMenu'
+import { useAnalysis } from './hooks/useAnalysis'
+import type { NotationEntry } from './components/AnalysisViews'
 import type { BoardTarget } from './components/MenuBoard'
 import BoardPanel from './components/BoardPanel'
 import MenuIntro from './components/MenuIntro'
 import MobileBoard from './components/MobileBoard'
 import PageView from './components/PageView'
-import type { MenuNode } from './types'
+import type { MenuNode, Ply } from './types'
 
 interface ChessMenuProps {
   /** Shown above the board (photo, name…). */
@@ -63,9 +65,9 @@ function shouldShowIntro(): boolean {
 }
 
 export default function ChessMenu({ header, footer }: ChessMenuProps) {
-  const { current, view, moving, thinking, extra, result, open, play, back } = useChessMenu(tree)
-  const [hovered, setHovered] = useState<Square | null>(null)
   const [intro, setIntro] = useState(shouldShowIntro)
+  const { current, view, moving, thinking, extra, result, open, play, back, takeBackTo, completeEntry } = useChessMenu(tree, intro)
+  const [hovered, setHovered] = useState<Square | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
   const boardAnchor = useRef<HTMLDivElement>(null)
@@ -117,7 +119,8 @@ export default function ChessMenu({ header, footer }: ChessMenuProps) {
       /* private mode: show it again next time */
     }
     setIntro(false)
-  }, [])
+    completeEntry()
+  }, [completeEntry])
 
   // New page: show it from the top. Wide screens scroll the right column; phones the window (only after the sheet).
   useEffect(() => {
@@ -159,6 +162,33 @@ export default function ChessMenu({ header, footer }: ChessMenuProps) {
 
   const visitor = view.fen.split(' ')[1] === 'b' ? 'b' : 'w'
   const canMove = !moving && !thinking && !result && !intro
+
+  // Stockfish looks at the position whenever the board is still.
+  const candidates = useMemo(() => targets.map((tg) => `${tg.from}${tg.square}`), [targets])
+  const analysis = useAnalysis(view.fen, canMove, candidates)
+
+  const notation = useMemo<NotationEntry[]>(() => {
+    const list: NotationEntry[] = []
+    const push = (p: Ply, extraFields: Partial<NotationEntry>) => {
+      const [, turn, , , , number] = p.fenBefore.split(' ')
+      list.push({ key: `${list.length}-${p.san}`, san: p.san, number: Number(number), white: turn === 'w', ...extraFields })
+    }
+    tree.preamble.forEach((p) => push(p, {}))
+    for (const n of lineage(current)) {
+      const jump = n === current && extra.length === 0 ? undefined : () => open(n)
+      if (n.move) push(n.move, { onClick: jump, comment: n.reply ? undefined : n.label })
+      if (n.reply) push(n.reply, { onClick: jump, comment: n.label })
+    }
+    extra.forEach((p, i) => push(p, { onClick: i + 1 === extra.length ? undefined : () => takeBackTo(i + 1) }))
+    if (list.length) list[list.length - 1].current = true
+    return list
+  }, [current, extra, open, takeBackTo])
+
+  let engineMessage: string | undefined
+  if (result) engineMessage = t[result]
+  else if (thinking) engineMessage = t.thinking
+  else if (moving) engineMessage = t.moving
+
   const panel = {
     view,
     options: current.children,
@@ -166,18 +196,21 @@ export default function ChessMenu({ header, footer }: ChessMenuProps) {
     onHover: setHovered,
     movableColor: canMove ? visitor : null,
     onBack: back,
+    onHome: () => open(tree.root),
     canGoBack: !!current.parent || freePlay,
-    pgn: pgnOf([...pliesTo(current, tree.preamble), ...extra]),
+    notation,
+    analysis,
+    engineMessage,
     status,
   } as const
 
   return (
     <>
       <div inert={intro} aria-hidden={intro || undefined} className="flex min-h-dvh flex-col md:h-dvh">
-        <div className="mx-auto w-full max-w-6xl flex-1 px-4 md:grid md:min-h-0 md:grid-cols-[300px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:gap-8 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-12">
-          <aside className="cm-scroll py-6">
+        <div className="mx-auto w-full max-w-6xl flex-1 px-4 md:grid md:min-h-0 md:grid-cols-[300px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:gap-8 lg:grid-cols-[384px_minmax(0,1fr)] lg:gap-12">
+          <aside className="cm-sidebar py-6">
             {header}
-            <div ref={boardAnchor} className="mt-5">
+            <div ref={boardAnchor} className="cm-sidebar-board mt-4">
               <BoardPanel {...panel} targets={targets} onMove={play} onOpen={open} flightTarget />
             </div>
           </aside>
@@ -200,7 +233,6 @@ export default function ChessMenu({ header, footer }: ChessMenuProps) {
         <MenuIntro
           preamble={tree.preamble}
           move={tree.root.move}
-          reply={tree.root.reply}
           label={tree.entryLabel}
           onDone={finishIntro}
         />

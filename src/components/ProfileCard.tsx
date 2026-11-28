@@ -1,23 +1,9 @@
 /**
- * Left column header: photo, name, username, social links and the theme switch.
+ * Left column header: photo, name, username and the theme switch (social links are in the footer).
  * The `data-chess-gate` / `data-chess-menu` attributes are where the photo and names
  * of the welcome screen fly to (src/chess-menu/components/MenuIntro.tsx, and the
  * chess gate when it is turned on).
  */
-type SocialLink = {
-    label: string
-    href: string
-    path: string
-}
-
-const socialLinks: SocialLink[] = [
-    { label: 'GitHub', href: 'https://github.com/TistaMilani', path: '/github.png' },
-    { label: 'LinkedIn', href: 'https://www.linkedin.com/in/francesco-rocchiccioli', path: '/linkedin.png' },
-    { label: 'Instagram', href: 'https://www.instagram.com/tista.milani', path: '/instagram.png' },
-    { label: 'Lichess', href: 'https://lichess.org/@/TistaMilani', path: '/lichess.png' },
-    { label: 'Chess.com', href: 'https://www.chess.com/member/tistamilani', path: '/chesscom.png' },
-]
-
 type Theme = 'light' | 'dark'
 
 type ProfileCardProps = {
@@ -26,7 +12,6 @@ type ProfileCardProps = {
 }
 
 export default function ProfileCard({ theme, onToggleTheme }: ProfileCardProps) {
-    const iconFilter = theme === 'dark' ? 'invert' : ''
     const hoverRing = theme === 'dark'
         ? 'hover:bg-white/10 focus:ring-white/20'
         : 'hover:bg-black/10 focus:ring-black/20'
@@ -38,32 +23,16 @@ export default function ProfileCard({ theme, onToggleTheme }: ProfileCardProps) 
                     data-chess-gate="avatar"
                     src="/propic.jpg"
                     alt="Francesco Rocchiccioli"
-                    className="w-16 h-16 rounded object-cover shrink-0"
+                    className="w-14 h-14 rounded object-cover shrink-0"
                 />
-                <div className="min-w-0">
-                    <h1 data-chess-menu="fullname" className={`text-lg md:text-xl font-bold leading-tight ${theme === 'dark' ? 'text-white' : 'text-black'}`}>
+                <div className="min-w-0 flex-1">
+                    <h1 data-chess-menu="fullname" className={`whitespace-nowrap text-base font-bold leading-tight ${theme === 'dark' ? 'text-white' : 'text-black'}`}>
                         Francesco Rocchiccioli
                     </h1>
                     <p data-chess-menu="username" className={`text-sm font-medium ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
                         @<span data-chess-gate="name">TistaMilani</span>
                     </p>
                 </div>
-            </div>
-
-            <div className="mt-3 flex items-center gap-1">
-                {socialLinks.map((link) => (
-                    <a
-                        key={link.label}
-                        href={link.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`inline-flex items-center rounded-md p-1.5 shrink-0 transition focus:outline-none focus:ring-2 ${hoverRing}`}
-                        aria-label={link.label}
-                    >
-                        <img src={link.path} alt={link.label} className={`h-5 w-5 object-contain shrink-0 ${iconFilter}`} />
-                    </a>
-                ))}
-
                 <button
                     type="button"
                     onClick={onToggleTheme}
@@ -102,6 +71,7 @@ export default function ProfileCard({ theme, onToggleTheme }: ProfileCardProps) 
                     </div>
                 </button>
             </div>
+
         </header>
     )
 }

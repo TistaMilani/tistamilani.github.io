@@ -2,6 +2,8 @@
 
 /* Theme variables via data-theme attribute */
 :root {
+  /* Site accent: crimson. Used sparingly — the move you point at, the current move. */
+  --accent: #dc143c;
   --font-site: 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 }
 
@@ -9,12 +11,17 @@
   color-scheme: light;
   --bg: #ffffff;
   --text: #0f0f0f;
+  /* Panels of the chess interface (notation, next moves). */
+  --panel: #f4f4f5;
+  --panel-line: rgba(0, 0, 0, 0.08);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #121212;
   --text: #d5d5d5;
+  --panel: #1c1c1e;
+  --panel-line: rgba(255, 255, 255, 0.07);
 }
 
 html, body, #root {

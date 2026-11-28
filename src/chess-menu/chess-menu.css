@@ -1,6 +1,6 @@
 /* Styles for the chess menu. Prefixed `cm-`; the board itself uses the `cg-` styles of the chess gate. */
 
-/* Wide screens: the page fills the window, only the right column (and the left one, if too tall) scrolls. */
+/* Wide screens: the page fills the window, only the right column scrolls. */
 @media (min-width: 768px) {
   .cm-scroll {
     overflow-y: auto;
@@ -9,11 +9,280 @@
   }
 }
 
+/* ── Chess interface: eval bar + board, engine line, panels ─ */
+
+.cm-board-area {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  margin-inline: auto;
+}
+
+.cm-board-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
 /* The board fills its column instead of the gate's fixed size. */
 .cm-board-wrap .cg-board {
   width: 100%;
-  max-width: 480px;
-  margin-inline: auto;
+}
+
+/*
+ * Wide screens: the left column is exactly the window's height and never scrolls.
+ * The board takes whatever height the rest leaves (container query on .cm-board-fit),
+ * staying square: its side is the smaller of the column's width and that height.
+ */
+@media (min-width: 768px) {
+  .cm-sidebar {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .cm-sidebar-board {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* Preferred height ≈ the board's width (plus the eval bar); shrinks when the window is short. */
+  .cm-sidebar .cm-board-fit {
+    flex: 0 1 auto;
+    aspect-ratio: 1.05;
+    min-height: 160px;
+    container-type: size;
+  }
+
+  /* Any height left over goes to the notation panels. */
+  .cm-sidebar .cm-panels {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: clamp(130px, 22vh, 220px);
+  }
+
+  .cm-sidebar .cm-board-area {
+    /* 16px = eval bar + gap */
+    width: min(100cqw, calc(100cqh + 16px));
+  }
+}
+
+.cm-evalbar {
+  position: relative;
+  flex-shrink: 0;
+  width: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #403d39;
+}
+
+.cm-evalbar-white {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: #f2f2f2;
+  transition: height 600ms ease;
+}
+
+.cm-evalbar-mid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(127, 127, 127, 0.6);
+}
+
+.cm-engine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  min-width: 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cm-eval {
+  flex-shrink: 0;
+  min-width: 3.6rem;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--panel);
+  font-weight: 700;
+  text-align: center;
+}
+
+.cm-engine-depth {
+  flex-shrink: 0;
+  opacity: 0.5;
+}
+
+.cm-engine-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0.75;
+}
+
+.cm-panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  height: 190px;
+  margin-top: 8px;
+  flex-shrink: 0;
+}
+
+.cm-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: 12px;
+}
+
+.cm-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  padding: 2px 4px 2px 8px;
+  border-bottom: 1px solid var(--panel-line);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.cm-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.cm-panel-body::-webkit-scrollbar {
+  display: none;
+}
+
+.cm-panel-empty {
+  padding: 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  opacity: 0.6;
+}
+
+.cm-tool {
+  width: 24px;
+  height: 22px;
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1;
+}
+
+.cm-tool:hover:not(:disabled) {
+  background: var(--panel-line);
+}
+
+.cm-tool:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Notation: one row per move number, like Lichess / ChessBase. */
+.cm-row {
+  display: grid;
+  grid-template-columns: 2.1rem 1fr 1fr;
+  align-items: center;
+  min-height: 22px;
+}
+
+.cm-num {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 6px;
+  background: var(--panel-line);
+  opacity: 0.6;
+}
+
+.cm-move {
+  margin: 1px 2px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  text-align: left;
+  font-weight: 500;
+}
+
+.cm-move:not(:disabled):hover {
+  background: var(--panel-line);
+  cursor: pointer;
+}
+
+.cm-move:disabled {
+  cursor: default;
+}
+
+.cm-move-current,
+.cm-move-current:not(:disabled):hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+.cm-move-empty {
+  opacity: 0.4;
+}
+
+.cm-comment {
+  padding: 2px 8px 3px 2.6rem;
+  font-size: 11px;
+  font-style: italic;
+  opacity: 0.55;
+}
+
+/* Next moves: the menu as an opening-tree table. */
+.cm-next {
+  display: grid;
+  grid-template-columns: 3.4rem 1fr auto;
+  align-items: center;
+  width: 100%;
+  min-height: 24px;
+  padding: 2px 8px;
+  border-left: 2px solid transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cm-next + .cm-next {
+  border-top: 1px solid var(--panel-line);
+}
+
+.cm-next-lit {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.cm-next-move {
+  font-weight: 700;
+}
+
+.cm-next-page {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cm-next-eval {
+  padding-left: 6px;
+  font-size: 11px;
+  opacity: 0.7;
 }
 
 /* ── Welcome screen ───────────────────────────────────────── */
@@ -136,8 +405,8 @@
 
 .cm-chip:hover,
 .cm-chip-hover {
-  background: color-mix(in srgb, #3b82f6 18%, transparent);
-  border-color: #3b82f6;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: var(--accent);
 }
 
 .cm-chip-disabled {
@@ -148,10 +417,6 @@
 .cm-chip-move {
   font-size: 0.7rem;
   opacity: 0.65;
-}
-
-.cm-pgn {
-  overflow-wrap: anywhere;
 }
 
 /* ── Phones: floating board button + sheet ─────────────── */

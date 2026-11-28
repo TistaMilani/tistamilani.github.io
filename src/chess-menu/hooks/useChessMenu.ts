@@ -98,11 +98,19 @@ function resultOf(fen: string, visitor: 'w' | 'b'): GameResult {
   return null
 }
 
-export function useChessMenu(tree: MenuTree) {
+/**
+ * @param entryPending The welcome screen is up: the board waits after the entry move,
+ *   and `completeEntry()` plays Black's answer once the board has landed.
+ */
+export function useChessMenu(tree: MenuTree, entryPending = false) {
   const initial = () => nodeFromHash(tree, window.location.hash) ?? tree.root
   const [current, setCurrent] = useState<MenuNode>(initial)
-  const [view, setView] = useState<BoardView>(() => restingView(current, 0))
-  const [moving, setMoving] = useState(false)
+  const waitingEntry = entryPending && current === tree.root && !!tree.root.move
+  const [view, setView] = useState<BoardView>(() => {
+    const m = tree.root.move
+    return waitingEntry && m ? { fen: m.fenAfter, lastMove: { from: m.from, to: m.to, id: 0, animate: false } } : restingView(current, 0)
+  })
+  const [moving, setMoving] = useState(waitingEntry)
   const [thinking, setThinking] = useState(false)
   /** Moves played outside the menu, after the open page's position. */
   const [extra, setExtra] = useState<Ply[]>([])
@@ -110,7 +118,7 @@ export function useChessMenu(tree: MenuTree) {
 
   const currentRef = useRef(current)
   const extraRef = useRef<Ply[]>([])
-  const busyRef = useRef(false)
+  const busyRef = useRef(waitingEntry)
   const moveId = useRef(0)
   const timers = useRef<number[]>([])
   /** Bumped to ignore an engine answer that arrives after the position changed. */
@@ -242,20 +250,19 @@ export function useChessMenu(tree: MenuTree) {
     [go, show, updateExtra],
   )
 
-  /** Back: take back the last free moves (yours and Stockfish's), or return to the parent page. */
-  const back = useCallback(() => {
-    const node = currentRef.current
-    const plies = extraRef.current
-    if (plies.length) {
+  /** Takes free moves back until `keep` of them remain. */
+  const takeBackTo = useCallback(
+    (keep: number) => {
+      const node = currentRef.current
+      const plies = extraRef.current
+      if (keep < 0 || keep >= plies.length) return
       clearTimers()
       engineToken.current++
       setThinking(false)
       setResult(null)
-      // Your move and the engine's answer; just your move if the engine had not answered yet.
-      const n = plies.length % 2 === 0 ? 2 : 1
-      const kept = plies.slice(0, -n)
+      const kept = plies.slice(0, keep)
       const undo = plies
-        .slice(-n)
+        .slice(keep)
         .reverse()
         .map((p, i) => backward(p, i === 0 ? 0 : config.timing.undoStepMs))
       updateExtra(kept)
@@ -267,6 +274,17 @@ export function useChessMenu(tree: MenuTree) {
             : restingView(node, ++moveId.current),
         ),
       )
+    },
+    [run, updateExtra],
+  )
+
+  /** Back: take back the last free moves (yours and Stockfish's), or return to the parent page. */
+  const back = useCallback(() => {
+    const node = currentRef.current
+    const plies = extraRef.current
+    if (plies.length) {
+      // Your move and the engine's answer; just your move if the engine had not answered yet.
+      takeBackTo(plies.length - (plies.length % 2 === 0 ? 2 : 1))
       return
     }
     if (!node.parent) return
@@ -274,7 +292,14 @@ export function useChessMenu(tree: MenuTree) {
     // Came here from the parent inside the site: let the browser go back, so its history stays tidy.
     if (state?.chessMenu === node.key && state.prev === node.parent.key) window.history.back()
     else go(node.parent, 'push')
-  }, [go, run, updateExtra])
+  }, [go, takeBackTo])
+
+  /** After the welcome screen: Black answers the entry move on this board. */
+  const completeEntry = useCallback(() => {
+    const root = tree.root
+    if (currentRef.current !== root || !root.move) return
+    run(root.reply ? [forward(root.reply, config.timing.opponentDelayMs)] : [], () => setView(restingView(root, ++moveId.current)))
+  }, [run, tree])
 
   // Browser back/forward and hand-edited URLs.
   useEffect(() => {
@@ -302,5 +327,5 @@ export function useChessMenu(tree: MenuTree) {
     document.title = current.parent ? `${current.title} | ${config.siteName}` : homeTitle.current
   }, [current])
 
-  return { current, view, moving, thinking, extra, result, open, play, back }
+  return { current, view, moving, thinking, extra, result, open, play, back, takeBackTo, completeEntry }
 }

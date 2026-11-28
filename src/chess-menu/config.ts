@@ -9,14 +9,12 @@ export const chessMenuConfig = {
   /** Welcome screen: the board in the middle, one move (the `entry` in tree.ts) to enter. */
   intro: {
     /** Pause before the first move plays by itself, then between moves, in ms. */
-    autoStartMs: 700,
-    autoMoveMs: 650,
+    autoStartMs: 620,
+    autoMoveMs: 580,
     /** 'never' (shown on every visit) | 'session' (once per tab) | 'always' (once per browser). */
     remember: 'session' as 'never' | 'session' | 'always',
-    /** Pause after the answer, before the board slides to its place, in ms. */
-    pauseMs: 450,
-    /** Length of the slide to the left, in ms. */
-    revealMs: 900,
+    /** Length of the slide to the left (it starts as soon as the entry move is played), in ms. */
+    revealMs: 800,
   },
 
   timing: {
@@ -35,10 +33,21 @@ export const chessMenuConfig = {
     arrow: 'rgba(95, 95, 95, 0.55)',
     label: 'rgba(60, 60, 60, 0.78)',
     labelText: '#d4d4d4',
-    /** …lit up in this color when hovered (arrow and name background). */
-    arrowHover: 'rgba(37, 99, 235, 0.9)',
+    /** …lit up in the site's accent (crimson, `--accent` in src/index.css) when hovered. */
+    arrowHover: 'rgba(220, 20, 60, 0.9)',
     /** Start and end squares of the hovered move. */
-    squareHover: 'rgba(59, 130, 246, 0.28)',
+    squareHover: 'rgba(220, 20, 60, 0.22)',
+  },
+
+  /** Stockfish analysis shown next to the board (eval bar, best line, eval of each menu move). */
+  analysis: {
+    enabled: true,
+    /** Thinking time for the position, then for the menu moves, in ms. */
+    movetimeMs: 700,
+    candidatesMovetimeMs: 600,
+    /** Moves of the best line shown under the board. */
+    pvLength: 8,
+    engineName: 'Stockfish 19',
   },
 
   text: {
@@ -47,7 +56,11 @@ export const chessMenuConfig = {
     back: 'Back',
     /** Floating button and sheet title on phones. */
     menu: 'Chess menu',
-    pick: 'Play an arrow to open a page — or any other move to play Stockfish',
+    moves: 'Moves',
+    nextMoves: 'Next moves',
+    page: 'Page',
+    start: 'Back to home',
+    pick: 'Play an arrow to open a page, or any move to play Stockfish',
     moving: 'Your opponent is answering…',
     endOfLine: 'End of the menu here — keep playing against Stockfish, or go back',
     freePlay: 'Playing Stockfish — Back takes moves back',
