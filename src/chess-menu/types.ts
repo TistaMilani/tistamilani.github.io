@@ -39,6 +39,13 @@ export interface MenuRootDef extends Omit<PageContent, 'title'> {
   title: string
   /** Starting position. Omit for the normal initial position. */
   fen?: string
+  /** The one move that enters the site from the welcome screen, and the opponent's answer. */
+  entry: {
+    move: string
+    reply?: string
+    /** Written on the entry square. */
+    label: string
+  }
   children: MenuPageDef[]
 }
 
@@ -65,7 +72,7 @@ export interface MenuNode {
   page?: string
   intro?: string
   sections: PageSection[]
-  /** Moves that lead here from the parent page (absent on home). */
+  /** Moves that lead here from the parent page (on home: the entry move and its answer). */
   move?: Ply
   reply?: Ply
   /** Position on the board while this page is open. */
@@ -76,6 +83,8 @@ export interface MenuNode {
 
 export interface MenuTree {
   root: MenuNode
+  /** Label of the entry square on the welcome screen. */
+  entryLabel: string
   /** Every page by `key`. */
   byKey: Map<string, MenuNode>
   /** Problems found while building (the broken page and its sub-pages are left out). */

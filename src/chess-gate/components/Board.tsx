@@ -4,7 +4,7 @@
  * Supports click-to-move, drag-and-drop (mouse + touch) and keyboard (Tab + Enter).
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react'
+import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from 'react'
 import type { BoardTheme, Color, Piece, Square } from '../types'
 import { fillStyle, pieceGlyph, pieceImage, resolveImage } from '../lib/assets'
 import { isLightSquare, parsePlacement, screenPosition, squaresInOrder } from '../lib/fen'
@@ -25,6 +25,8 @@ export interface BoardProps {
   hintSquare?: Square | null
   /** Change this number to make the board shake (e.g. after a wrong move). */
   shakeKey?: number
+  /** Extra content drawn on top of a square (used by the chess menu for its labels). */
+  renderSquare?: (square: Square) => ReactNode
 }
 
 interface DragState {
@@ -63,6 +65,7 @@ export default function Board({
   checkSquare,
   hintSquare,
   shakeKey = 0,
+  renderSquare,
 }: BoardProps) {
   const boardRef = useRef<HTMLDivElement>(null)
   const pieces = useMemo(() => parsePlacement(fen), [fen])
@@ -229,6 +232,8 @@ export default function Board({
                 style={piece ? { boxShadow: `inset 0 0 0 5px ${highlights.legalMove}` } : { background: highlights.legalMove }}
               />
             )}
+
+            {renderSquare?.(sq)}
 
             {theme.coordinates && col === 0 && (
               <span className="cg-coord cg-coord-rank" style={coordStyle(sq)}>{sq[1]}</span>

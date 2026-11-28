@@ -11,7 +11,7 @@ export default function Footer({ theme = 'dark' }: FooterProps) {
 
   return (
     <footer className={`mt-10 border-t ${borderColor}`}>
-      <div className="w-full py-6 md:py-8 grid grid-cols-1 sm:grid-cols-3 gap-6">
+      <div className="mx-auto max-w-6xl w-full px-4 py-6 md:py-8 grid grid-cols-1 sm:grid-cols-3 gap-6">
         <div>
           <h4 className={`text-sm font-semibold uppercase tracking-wider opacity-80 ${textColor}`}>Get in touch:</h4>
           <ul className="mt-3 space-y-2 text-sm opacity-80">
@@ -41,7 +41,7 @@ export default function Footer({ theme = 'dark' }: FooterProps) {
 
       </div>
 
-      <div className="w-full pb-6 text-xs opacity-60">
+      <div className="mx-auto max-w-6xl w-full px-4 pb-6 text-xs opacity-60">
         <p>© {new Date().getFullYear()} Francesco Rocchiccioli. All rights reserved.</p>
       </div>
     </footer>

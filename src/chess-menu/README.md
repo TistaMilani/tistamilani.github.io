@@ -1,11 +1,19 @@
 # Chess menu
 
-The site as a tree of pages, explored by playing moves on a board.
+The site as a tree of pages, explored by playing moves on a board. The visitor plays White.
 
-- The board starts from the initial position. Some squares are lit up, with a label.
-- Clicking one plays that move: the page on the right changes at once, then the opponent
-  answers and the squares of the sub-pages light up.
-- **Back** (or ←, Backspace, the browser's back button) takes both moves back.
+- **Welcome screen**: photo, name and the board in the middle of the page. The only move
+  allowed is the `entry` of `tree.ts` (1. e4). Black answers (1… e5), then photo, names and
+  board slide into the left column and the home page appears. Shown once per tab session
+  and only on the home URL (`config.ts` → `intro.remember`).
+- From there some squares are lit up, with a label. Clicking one (or dragging the piece
+  there) plays that move: the page on the right changes at once, then Black answers and
+  the squares of the sub-pages light up.
+- **Free play**: any other legal move, on any page, starts a game against Stockfish from
+  that position. The page stays open; the menu comes back once those moves are taken back.
+  At the end of a line (a page with no sub-pages) the game simply goes on.
+- **Back** (or ←, Backspace, the browser's back button) takes back your last move and the
+  answer: first the free moves, then the menu moves (back to the parent page).
 - The breadcrumb above the title jumps to any page above; the board replays the way there.
 - Each page has its own URL (`#/profile/hobbies`), so it can be linked and reloaded.
 
@@ -16,7 +24,9 @@ The site as a tree of pages, explored by playing moves on a board.
 | Add, move or rename pages          | `tree.ts`, then `npm run verify-menu`            |
 | Write a page with its own layout   | a component in `pages/`, registered in `pages/index.tsx`, then `page: 'key'` in `tree.ts` |
 | Change texts, timings, highlight colors | `config.ts`                                 |
-| Change board colors or piece set   | `../chess-gate/config.ts` → `board`, `pieceSet` (shared with the gate) |
+| Change the entry move              | `tree.ts` → `entry`                              |
+| Show the welcome screen every time | `config.ts` → `intro.remember: 'never'`          |
+| Change board colors, piece set, engine speed | `../chess-gate/config.ts` → `board`, `pieceSet`, `engine` (shared with the gate) |
 | Change the photo, name, social links | `src/components/ProfileCard.tsx`               |
 
 ## Writing pages
@@ -52,10 +62,11 @@ chess-menu/
 ├── chess-menu.css         ← styles (classes prefixed `cm-`; the board uses the gate's `cg-` styles)
 ├── types.ts
 ├── components/
-│   ├── MenuBoard.tsx      ← read-only board with clickable, labelled squares
+│   ├── MenuIntro.tsx      ← welcome screen and the slide to the left column
+│   ├── MenuBoard.tsx      ← the gate's board + clickable, labelled squares
 │   └── PageView.tsx       ← breadcrumb, title, content
 ├── hooks/
-│   └── useChessMenu.ts    ← open page, move animation, Back, URL
+│   └── useChessMenu.ts    ← open page, move animations, free play vs Stockfish, Back, URL
 ├── lib/
 │   └── tree.ts            ← tree.ts → pages with positions (checks every move)
 └── pages/

@@ -1,10 +1,20 @@
 /**
- * Chess menu settings. The board colors and piece set are shared with the
- * chess gate (src/chess-gate/config.ts → board, pieceSet).
+ * Chess menu settings. The board colors, piece set and engine (Stockfish, for free
+ * play) are shared with the chess gate: src/chess-gate/config.ts → board, pieceSet, engine.
  */
 export const chessMenuConfig = {
   /** Appended to the page title in the browser tab: "Skills | TistaMilani". */
   siteName: 'TistaMilani',
+
+  /** Welcome screen: the board in the middle, one move (the `entry` in tree.ts) to enter. */
+  intro: {
+    /** 'never' (shown on every visit) | 'session' (once per tab) | 'always' (once per browser). */
+    remember: 'session' as 'never' | 'session' | 'always',
+    /** Pause after the answer, before the board slides to its place, in ms. */
+    pauseMs: 450,
+    /** Length of the slide to the left, in ms. */
+    revealMs: 900,
+  },
 
   timing: {
     /** Pause before the opponent answers, in ms. */
@@ -27,10 +37,17 @@ export const chessMenuConfig = {
   },
 
   text: {
+    /** `{move}` is replaced by the entry move, e.g. "1. e4". */
+    enter: 'Play {move} to enter',
     back: 'Back',
     pick: 'Pick a square to open a page',
     moving: 'Your opponent is answering…',
-    endOfLine: 'End of this line — go back to explore the others',
+    endOfLine: 'End of the menu here — keep playing against Stockfish, or go back',
+    freePlay: 'Playing Stockfish — Back takes moves back',
+    thinking: 'Stockfish is thinking…',
+    win: 'Checkmate — you win!',
+    loss: 'Checkmate — Stockfish wins',
+    draw: 'Draw',
     subpages: 'In this section',
     noContent: 'Nothing here yet.',
   },

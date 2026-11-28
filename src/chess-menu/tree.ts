@@ -4,6 +4,11 @@
  *    npm run verify-menu
  * ─────────────────────────────────────────────────────────────
  *
+ * The visitor plays White. On the welcome screen the only move is `entry`
+ * (1. e4); the answer (1… e5) opens the home page. From there, each page is
+ * a move and Black's reply, following real openings. Any other move starts a
+ * free game against Stockfish; Back takes the moves back.
+ *
  * Every page has:
  *   id     part of the URL (#/profile/skills)
  *   label  short text written on the square the visitor clicks
@@ -32,12 +37,14 @@ const ITEMS = ['Lorem ipsum dolor sit amet', 'Consectetur adipiscing elit', 'Sed
 export const menuTree: MenuRootDef = {
   title: 'Home',
   page: 'home',
+  entry: { move: 'e4', reply: 'e5', label: 'Enter' },
   children: [
     {
+      // 2. Nf3 Nc6 — the main line
       id: 'profile',
       label: 'Profile',
-      move: 'e4',
-      reply: 'e5',
+      move: 'Nf3',
+      reply: 'Nc6',
       intro: L1,
       sections: [
         { heading: 'Lorem ipsum', paragraphs: [L2, L3] },
@@ -45,18 +52,20 @@ export const menuTree: MenuRootDef = {
       ],
       children: [
         {
+          // 3. d4 exd4 — Scotch Game
           id: 'about',
           label: 'About me',
-          move: 'Nf3',
-          reply: 'Nc6',
+          move: 'd4',
+          reply: 'exd4',
           intro: L2,
           sections: [{ heading: 'Consectetur', paragraphs: [L1, L4] }],
         },
         {
+          // 3. Bb5 a6 — Ruy Lopez
           id: 'skills',
           label: 'Skills',
-          move: 'Bc4',
-          reply: 'Nf6',
+          move: 'Bb5',
+          reply: 'a6',
           intro: L3,
           sections: [
             { heading: 'Adipiscing elit', items: ITEMS },
@@ -64,26 +73,27 @@ export const menuTree: MenuRootDef = {
           ],
         },
         {
+          // 3. Nc3 Nf6 — Four Knights
           id: 'hobbies',
           label: 'Hobbies',
-          move: 'f4',
-          reply: 'exf4',
+          move: 'Nc3',
+          reply: 'Nf6',
           intro: L4,
           sections: [{ heading: 'Tempor incididunt', paragraphs: [L1] }],
           children: [
             {
               id: 'chess',
               label: 'Chess',
-              move: 'Nf3',
-              reply: 'g5',
+              move: 'Bb5',
+              reply: 'Bb4',
               intro: L1,
               sections: [{ heading: 'Magna aliqua', paragraphs: [L3, L2] }],
             },
             {
               id: 'drawing',
               label: 'Drawing',
-              move: 'Bc4',
-              reply: 'Qh4+',
+              move: 'd4',
+              reply: 'exd4',
               intro: L2,
               sections: [{ heading: 'Ut enim', paragraphs: [L4], items: ITEMS.slice(0, 3) }],
             },
@@ -92,18 +102,19 @@ export const menuTree: MenuRootDef = {
       ],
     },
     {
+      // 2. Bc4 Nf6 — Bishop's Opening
       id: 'resume',
       label: 'Resume',
-      move: 'c4',
-      reply: 'e5',
+      move: 'Bc4',
+      reply: 'Nf6',
       intro: L3,
       sections: [{ heading: 'Quis nostrud', paragraphs: [L1] }],
       children: [
         {
           id: 'education',
           label: 'Education',
-          move: 'Nc3',
-          reply: 'Nf6',
+          move: 'd3',
+          reply: 'c6',
           intro: L1,
           sections: [
             { heading: 'Lorem ipsum', paragraphs: [L2] },
@@ -113,34 +124,36 @@ export const menuTree: MenuRootDef = {
         {
           id: 'experience',
           label: 'Experience',
-          move: 'g3',
-          reply: 'd5',
+          move: 'Nf3',
+          reply: 'Nc6',
           intro: L4,
           sections: [{ heading: 'Exercitation', paragraphs: [L1], items: ITEMS }],
         },
       ],
     },
     {
+      // 2. Nc3 Nf6 — Vienna Game
       id: 'projects',
       label: 'Projects',
-      move: 'Nf3',
-      reply: 'd5',
+      move: 'Nc3',
+      reply: 'Nf6',
       intro: L2,
       sections: [{ heading: 'Ullamco laboris', paragraphs: [L4] }],
       children: [
         {
+          // 3. f4 d5 — Vienna Gambit
           id: 'alpha',
           label: 'Alpha',
-          move: 'd4',
-          reply: 'Nf6',
+          move: 'f4',
+          reply: 'd5',
           intro: L1,
           sections: [{ heading: 'Nisi ut aliquip', paragraphs: [L3] }],
           children: [
             {
               id: 'details',
               label: 'Details',
-              move: 'c4',
-              reply: 'e6',
+              move: 'fxe5',
+              reply: 'Nxe4',
               intro: L2,
               sections: [
                 { heading: 'Ex ea commodo', paragraphs: [L1, L4] },
@@ -150,8 +163,8 @@ export const menuTree: MenuRootDef = {
             {
               id: 'gallery',
               label: 'Gallery',
-              move: 'Bf4',
-              reply: 'c5',
+              move: 'd3',
+              reply: 'exf4',
               intro: L3,
               sections: [{ heading: 'Duis aute', paragraphs: [L2] }],
             },
@@ -161,17 +174,18 @@ export const menuTree: MenuRootDef = {
           id: 'beta',
           label: 'Beta',
           move: 'g3',
-          reply: 'c5',
+          reply: 'd5',
           intro: L4,
           sections: [{ heading: 'Irure dolor', paragraphs: [L1, L2] }],
         },
       ],
     },
     {
+      // 2. f4 exf4 — King's Gambit
       id: 'contact',
       label: 'Contact',
-      move: 'b3',
-      reply: 'e5',
+      move: 'f4',
+      reply: 'exf4',
       intro: L1,
       sections: [{ heading: 'In reprehenderit', paragraphs: [L3] }],
     },

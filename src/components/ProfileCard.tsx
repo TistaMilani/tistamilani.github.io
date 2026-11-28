@@ -1,7 +1,8 @@
 /**
  * Left column header: photo, name, username, social links and the theme switch.
- * The `data-chess-gate` attributes are where the chess gate's avatar and nickname
- * fly to when it is turned on (src/chess-gate/config.ts → reveal).
+ * The `data-chess-gate` / `data-chess-menu` attributes are where the photo and names
+ * of the welcome screen fly to (src/chess-menu/components/MenuIntro.tsx, and the
+ * chess gate when it is turned on).
  */
 type SocialLink = {
     label: string
@@ -40,10 +41,10 @@ export default function ProfileCard({ theme, onToggleTheme }: ProfileCardProps) 
                     className="w-16 h-16 rounded object-cover shrink-0"
                 />
                 <div className="min-w-0">
-                    <h1 className={`text-lg md:text-xl font-bold leading-tight ${theme === 'dark' ? 'text-white' : 'text-black'}`}>
+                    <h1 data-chess-menu="fullname" className={`text-lg md:text-xl font-bold leading-tight ${theme === 'dark' ? 'text-white' : 'text-black'}`}>
                         Francesco Rocchiccioli
                     </h1>
-                    <p className={`text-sm font-medium ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
+                    <p data-chess-menu="username" className={`text-sm font-medium ${theme === 'dark' ? 'text-slate-400' : 'text-slate-600'}`}>
                         @<span data-chess-gate="name">TistaMilani</span>
                     </p>
                 </div>

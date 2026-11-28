@@ -26,13 +26,18 @@ export function buildTree(def: MenuRootDef): MenuTree {
   const problems: string[] = []
   const byKey = new Map<string, MenuNode>()
 
-  let rootFen: string
+  let startFen: string
   try {
-    rootFen = new Chess(def.fen).fen()
+    startFen = new Chess(def.fen).fen()
   } catch {
     problems.push(`Home: invalid fen "${def.fen}", using the initial position`)
-    rootFen = new Chess().fen()
+    startFen = new Chess().fen()
   }
+
+  const entryMove = play(startFen, def.entry.move)
+  const entryReply = entryMove && def.entry.reply ? play(entryMove.fenAfter, def.entry.reply) : undefined
+  if (!entryMove) problems.push(`Home: entry move "${def.entry.move}" is not legal (the welcome screen is skipped)`)
+  else if (def.entry.reply && !entryReply) problems.push(`Home: entry reply "${def.entry.reply}" is not legal after ${entryMove.san}`)
 
   const root: MenuNode = {
     path: [],
@@ -44,7 +49,9 @@ export function buildTree(def: MenuRootDef): MenuTree {
     page: def.page,
     intro: def.intro,
     sections: def.sections ?? [],
-    fen: rootFen,
+    move: entryMove ?? undefined,
+    reply: entryReply ?? undefined,
+    fen: entryReply?.fenAfter ?? entryMove?.fenAfter ?? startFen,
     parent: null,
     children: [],
   }
@@ -112,7 +119,7 @@ export function buildTree(def: MenuRootDef): MenuTree {
   }
 
   addChildren(root, def.children)
-  return { root, byKey, problems }
+  return { root, entryLabel: def.entry.label, byKey, problems }
 }
 
 /** Pages from the root down to `node`, both included. */
@@ -128,16 +135,21 @@ export function nodeFromHash(tree: MenuTree, hash: string): MenuNode | null {
   return tree.byKey.get(decodeURIComponent(key)) ?? null
 }
 
-/** Moves from home to `node` as PGN text: `1. e4 e5 2. f4 exf4`. */
-export function pgnOf(node: MenuNode): string {
-  const sans = lineage(node).flatMap((n) => [n.move?.san, n.reply?.san]).filter(Boolean) as string[]
-  const start = new Chess(lineage(node)[0].fen)
+/** Moves that lead to `node`, from the very first one (the entry move). */
+export function pliesTo(node: MenuNode): Ply[] {
+  return lineage(node).flatMap((n) => [n.move, n.reply]).filter((p): p is Ply => !!p)
+}
+
+/** Moves as PGN text: `1. e4 e5 2. Nf3 Nc6`. */
+export function pgnOf(plies: Ply[]): string {
+  if (!plies.length) return ''
+  const start = new Chess(plies[0].fenBefore)
   let moveNo = start.moveNumber()
   let white = start.turn() === 'w'
   const parts: string[] = []
-  sans.forEach((san, i) => {
-    if (white) parts.push(`${moveNo}. ${san}`)
-    else parts.push(i === 0 ? `${moveNo}… ${san}` : san)
+  plies.forEach((p, i) => {
+    if (white) parts.push(`${moveNo}. ${p.san}`)
+    else parts.push(i === 0 ? `${moveNo}… ${p.san}` : p.san)
     if (!white) moveNo++
     white = !white
   })

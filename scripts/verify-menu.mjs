@@ -26,7 +26,7 @@ let warnings = 0
 
 try {
   const { menuTree } = await load('/src/chess-menu/tree.ts')
-  const { buildTree, pgnOf } = await load('/src/chess-menu/lib/tree.ts')
+  const { buildTree, pgnOf, pliesTo } = await load('/src/chess-menu/lib/tree.ts')
   const { pages } = await load('/src/chess-menu/pages/index.tsx')
   const tree = buildTree(menuTree)
 
@@ -57,7 +57,7 @@ try {
       }
     }
 
-    const line = node.parent ? `${'  '.repeat(depth)}${node.label.padEnd(24 - depth * 2)} ${pgnOf(node)}` : `${node.title} (${node.href})`
+    const line = node.parent ? `${'  '.repeat(depth)}${node.label.padEnd(24 - depth * 2)} ${pgnOf(pliesTo(node))}` : `${node.title} (${node.href}) — entered with ${pgnOf(pliesTo(node))}`
     console.log(line)
     notes.forEach((n) => console.log(`${'  '.repeat(depth + 2)}${n}`))
     kids.forEach((k) => walk(k, depth + 1))
