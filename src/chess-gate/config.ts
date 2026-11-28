@@ -7,7 +7,7 @@ import type { ChessGateConfig } from './types'
 
 export const chessGateConfig: ChessGateConfig = {
   /** Master switch: false = the site opens directly, no puzzle. */
-  enabled: true,
+  enabled: false,
 
   identity: {
     name: 'TistaMilani',

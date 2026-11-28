@@ -1,0 +1,144 @@
+/* Styles for the chess menu. Prefixed `cm-`; the board itself uses the `cg-` styles of the chess gate. */
+
+/* Left column stays in view on wide screens. */
+@media (min-width: 768px) {
+  .cm-sidebar {
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+/* The board fills its column instead of the gate's fixed size. */
+.cg-board.cm-board {
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+/* ── Clickable squares ────────────────────────────────────── */
+
+.cm-target {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 0 6%;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  box-shadow: inset 0 0 0 0.6cqw var(--cm-target);
+  background-color: var(--cm-target-fill);
+  transition: background-color 150ms ease;
+  animation: cm-target-in 260ms ease-out backwards;
+}
+
+.cm-target::before {
+  /* Soft pulse, so the eye finds the options. */
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 0.6cqw var(--cm-target);
+  animation: cm-pulse 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.cm-target:hover,
+.cm-target-hover {
+  background-color: var(--cm-target-hover);
+}
+
+.cm-target:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
+}
+
+/* The label may be wider than the square: it overflows onto its neighbours. */
+.cm-label {
+  position: relative;
+  z-index: 6;
+  flex-shrink: 0;
+  max-width: 170%;
+  padding: 0.3cqw 0.9cqw;
+  border-radius: 0.8cqw;
+  font-size: max(10px, 2.5cqw);
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fff;
+  background: rgba(17, 24, 39, 0.85);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+/* ── Options under the board, sub-page links ──────────────── */
+
+.cm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  font-size: 0.8rem;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.cm-chip:hover,
+.cm-chip-hover {
+  background: color-mix(in srgb, #3b82f6 18%, transparent);
+  border-color: #3b82f6;
+}
+
+.cm-chip-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.cm-chip-move {
+  font-size: 0.7rem;
+  opacity: 0.65;
+}
+
+.cm-pgn {
+  overflow-wrap: anywhere;
+}
+
+/* ── Page change ──────────────────────────────────────────── */
+
+.cm-page {
+  animation: cm-page-in 320ms ease backwards;
+}
+
+@keyframes cm-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes cm-target-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes cm-pulse {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cm-page,
+  .cm-target,
+  .cm-target::before {
+    animation: none;
+  }
+}

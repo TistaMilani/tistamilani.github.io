@@ -29,3 +29,5 @@ jobs:
         run: npm run build
       - name: Verify chess puzzles
         run: npm run verify-puzzles
+      - name: Verify chess menu
+        run: npm run verify-menu

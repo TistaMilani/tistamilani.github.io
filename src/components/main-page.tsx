@@ -1,7 +1,7 @@
 export default function MainPage() {
     return (
-        <main className="mx-auto w-full max-w-6xl px-4 pt-4 md:pt-4">
-            <section className="mx-auto w-full max-w-6xl px-4 mb-8">
+        <div>
+            <section className="mb-8">
   
               <div className="mt-4 pb-4">
                 <h4 className="text-lg font-semibold mb-2">Education @ DTU</h4>
@@ -99,6 +99,6 @@ export default function MainPage() {
 
             </section>
             */} 
-        </main>
+        </div>
     )
 }

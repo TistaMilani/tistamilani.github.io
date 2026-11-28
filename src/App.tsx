@@ -1,8 +1,7 @@
-import './App.css'
-import Navbar from './components/Navbar'
-import MainPage from './components/main-page'
+import ProfileCard from './components/ProfileCard'
 import Footer from './components/Footer'
 import { ChessGate } from './chess-gate'
+import { ChessMenu } from './chess-menu'
 import { useEffect, useState } from 'react'
 
 type Theme = 'light' | 'dark'
@@ -28,13 +27,10 @@ function App() {
 
   return (
     <ChessGate>
-      <div className="min-h-screen flex flex-col">
-        <Navbar theme={theme} onToggleTheme={toggleTheme} />
-        <div className="flex-1">
-          <MainPage />
-        </div>
-        <Footer theme={theme} />
-      </div>
+      <ChessMenu
+        header={<ProfileCard theme={theme} onToggleTheme={toggleTheme} />}
+        footer={<Footer theme={theme} />}
+      />
     </ChessGate>
   )
 }

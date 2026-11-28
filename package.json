@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "verify-puzzles": "node --no-deprecation scripts/verify-puzzles.mjs",
+    "verify-menu": "node --no-deprecation scripts/verify-menu.mjs",
     "favicon": "node scripts/create-favicon.js"
   },
   "dependencies": {
