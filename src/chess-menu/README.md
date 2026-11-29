@@ -17,6 +17,7 @@ The site as a tree of pages, explored by playing moves on a board. The visitor p
   answer: first the free moves, then the menu moves (back to the parent page).
 - The breadcrumb above the title jumps to any page above; the board replays the way there.
 - Each page has its own URL (`#/profile/hobbies`), so it can be linked and reloaded.
+- The whole target square of a menu move is clickable (as well as its arrow and name).
 - **Chess interface** around the board, like Lichess / ChessBase: eval bar, Stockfish's line
   (evaluation, depth, best moves), the notation (page names as comments; click a move to go
   back to it; ⏮ home, ◀ back) and the next moves (the menu, with Stockfish's eval of each).

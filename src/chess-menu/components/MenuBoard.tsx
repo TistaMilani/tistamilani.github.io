@@ -109,8 +109,20 @@ export default function MenuBoard({
 
         {targets.map((t) => {
           const o = squareOrigin(t.square)
+          const hover = {
+            onPointerEnter: () => onHover(t.square),
+            onPointerLeave: () => onHover(null),
+          }
           return (
-            <div key={t.square} className="cm-label-cell" style={{ left: `${o.x / 8}%`, top: `${o.y / 8}%` }}>
+            // The whole target square is clickable, not only the name and the arrow.
+            <div
+              key={t.square}
+              className="cm-label-cell"
+              style={{ left: `${o.x / 8}%`, top: `${o.y / 8}%` }}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={t.onSelect}
+              {...hover}
+            >
               <button
                 type="button"
                 className={`cm-label ${t.square === hovered ? 'cm-label-lit' : ''}`}
@@ -121,10 +133,10 @@ export default function MenuBoard({
                     '--cm-label-lit': colors.arrowHover,
                   } as CSSProperties
                 }
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={t.onSelect}
-                onPointerEnter={() => onHover(t.square)}
-                onPointerLeave={() => onHover(null)}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  t.onSelect()
+                }}
                 onFocus={() => onHover(t.square)}
                 onBlur={() => onHover(null)}
                 aria-label={t.description}

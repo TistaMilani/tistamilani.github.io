@@ -355,7 +355,9 @@
   align-items: flex-start;
   justify-content: center;
   padding-top: 0.6%;
-  pointer-events: none;
+  cursor: pointer;
+  /* The arrows layer lets clicks through to the pieces; target squares catch them. */
+  pointer-events: auto;
 }
 
 .cm-label {
